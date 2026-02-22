@@ -1,0 +1,64 @@
+version: "3.8"
+
+services:
+  orchestrator:
+    build: .
+    command: ["status"]
+    environment:
+      - MULTIAGENT_MAX_RETRIES=3
+      - MULTIAGENT_TASK_TIMEOUT=300
+      - MULTIAGENT_TRACING_ENABLED=true
+    networks:
+      - agent-net
+
+  agent-network:
+    build: .
+    command: ["agents", "list"]
+    environment:
+      - MULTIAGENT_QUEUE_SIZE=50
+    networks:
+      - agent-net
+    depends_on:
+      - orchestrator
+
+  agent-security:
+    build: .
+    command: ["agents", "list"]
+    environment:
+      - MULTIAGENT_QUEUE_SIZE=50
+    networks:
+      - agent-net
+    depends_on:
+      - orchestrator
+
+  agent-compliance:
+    build: .
+    command: ["agents", "list"]
+    environment:
+      - MULTIAGENT_QUEUE_SIZE=50
+    networks:
+      - agent-net
+    depends_on:
+      - orchestrator
+
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - agent-net
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - agent-net
+
+networks:
+  agent-net:
+    driver: bridge
